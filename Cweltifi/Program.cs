@@ -40,6 +40,8 @@ namespace Cweltifi
 
         static string PATH = Environment.GetFolderPath(Environment.SpecialFolder.MyMusic) + "\\Spotifaj\\songs\\";
 
+        static bool loop = false;
+        static bool shuffle = false;
         static string TimeFromSeconds(int seconds)
         {
             int minutes = seconds / 60;
@@ -61,10 +63,33 @@ namespace Cweltifi
             
         }
 
+        static int getRandomSong(int currentID)
+        {
+            int n = currentID % songs.Count;
+            Random random = new Random();
+            int rand = random.Next(songs.Count);
+            if(rand == n) return getRandomSong(currentID);
+            return rand;
+        }
+
         static void PlayNextSong()
         {
-            order++;
-            SetSong(songs[order % songs.Count]);
+
+            if (loop)
+            {
+                SetSong(songs[order]);
+
+            }
+            else if (shuffle)
+            {
+                SetSong(songs[getRandomSong(order)]);
+            }
+            else
+            {
+                order++;
+                SetSong(songs[order % songs.Count]);
+            }
+            
         }
 
         static void AddSong(string author, string name, int length)
@@ -76,14 +101,14 @@ namespace Cweltifi
 
         static void SetupSongs()
         {
-            //AddSong("czitos", "massivecock", 200);
-            //AddSong("czitos", "taki dzien", 200);
-            //AddSong("czitos", "nieskonczonosc", 200);
-            //AddSong("czitos", "kicia", 200);
-            //AddSong("czitos", "gotka", 200);
-            //AddSong("czitos", "nikt nie zabierze nam tej nocy", 200);
-            //AddSong("bufi", "japonskie fury", 100);
-            //AddSong("Lil Peep, Lil Tracy", "Castles", 100);
+            AddSong("czitos", "massivecock", 200);
+            AddSong("czitos", "taki dzien", 200);
+            AddSong("czitos", "nieskonczonosc", 200);
+            AddSong("czitos", "kicia", 200);
+            AddSong("czitos", "gotka", 200);
+            AddSong("czitos", "nikt nie zabierze nam tej nocy", 200);
+            AddSong("bufi", "japonskie fury", 100);
+            AddSong("Lil Peep, Lil Tracy", "Castles", 100);
             //AddSong("Myslovitz", "Dlugosc dzwieku samotnosci", 150);
         }
 
@@ -116,6 +141,9 @@ namespace Cweltifi
                         EmptyLine();
                         Console.WriteLine($" {TimeFromSeconds(progress)} / {TimeFromSeconds(current.Length)}");
                         EmptyLine();
+                        Console.WriteLine($" Loop : {loop}");
+                        Console.WriteLine($" Shuffle : {shuffle}");
+                        EmptyLine();
                         LongLine();
                         Console.WriteLine("wpisz komende: ");
 
@@ -128,13 +156,8 @@ namespace Cweltifi
 
                         await Task.Delay(1000);
                     }
-
-                    
                 }
-
-
             }
-
             clock = Clock();
         }
 
@@ -206,6 +229,14 @@ namespace Cweltifi
                     ListSongs();
                     break;
 
+                case "loop":
+                    loop = !loop;
+                    break;
+
+                case "shuffle":
+                    shuffle = !shuffle;
+                    break;
+
             }
         }
 
@@ -238,7 +269,7 @@ namespace Cweltifi
             {
                 if (shouldDisplay)
                 {
-                    Console.SetCursorPosition(0, 10);
+                    Console.SetCursorPosition(0, 13);
 
                     string choice = Console.ReadLine();
 
