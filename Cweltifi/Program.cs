@@ -1,0 +1,293 @@
+﻿
+
+using NAudio.Wave;
+using System.Numerics;
+using System.Security.Cryptography;
+namespace Cweltifi
+{
+    static class CommandManager
+    {
+        public static void Play()
+        {
+            Console.WriteLine("playing");
+        }
+
+        public static void Pause()
+        {
+            Console.WriteLine("pausing");
+        }
+
+    }
+
+    public class Song
+    {
+        public string Author;
+        public string Name;
+        public int Length;
+
+        public Song(string author, string name, int length)
+        {
+            Author = author;
+            Name = name;
+            Length = length;
+        }
+    }
+
+    internal class Program
+    {
+
+        static Song current;
+        static int progress = 0;
+
+        static bool playing = false;
+
+        static Task clock;
+
+        static List<Song> songs = new List<Song>();
+
+        static int order = 0;
+
+        static bool shouldDisplay = true;
+
+        static AudioFileReader file;
+        static WasapiPlayer output = new WasapiPlayerBuilder().Build();
+
+        static string PATH = Environment.GetFolderPath(Environment.SpecialFolder.MyMusic) + "\\Spotifaj\\songs\\";
+
+        static string TimeFromSeconds(int seconds)
+        {
+            int minutes = seconds / 60;
+            int remainingSeconds = seconds % 60;
+            string sekundy = remainingSeconds.ToString("D2");
+            return $"{minutes}:"+sekundy;
+        }
+        static void ListSongs()
+        {
+
+            shouldDisplay = false;
+            int number = 0;
+            foreach (Song song in songs)
+            {
+                Console.WriteLine($"{number}) {song.Name} - {song.Author}");
+                number++;
+            }
+
+            
+        }
+
+        static void PlayNextSong()
+        {
+            order++;
+            SetSong(songs[order % songs.Count]);
+        }
+
+        static void AddSong(string author, string name, int length)
+        {
+            Song newsong = new Song(author, name, length);
+            songs.Add(newsong);
+        }
+
+
+        static void SetupSongs()
+        {
+            AddSong("czitos", "massivecock", 200);
+            AddSong("czitos", "taki dzien", 200);
+            AddSong("czitos", "nieskonczonosc", 200);
+            AddSong("czitos", "kicia", 200);
+            AddSong("czitos", "gotka", 200);
+            AddSong("czitos", "nikt nie zabierze nam tej nocy", 200);
+            AddSong("bufi", "japonskie fury", 100);
+            AddSong("Lil Peep, Lil Tracy", "Castles", 100);
+            //AddSong("Myslovitz", "Dlugosc dzwieku samotnosci", 150);
+        }
+
+
+        static void EmptyLine()
+        {
+            Console.WriteLine(" ");
+        }
+
+        static void LongLine()
+        {
+            Console.WriteLine("=======================");
+        }
+
+        static void Display()
+        {
+            static async Task Clock()
+            {
+                
+                while (true)
+                {
+                    if (shouldDisplay)
+                    {
+                        Console.SetCursorPosition(0, 0);
+
+                        Console.WriteLine("==== Spotifaj ====");
+                        EmptyLine();
+                        Console.WriteLine($" Name : {current.Name}");
+                        Console.WriteLine($" By {current.Author}");
+                        EmptyLine();
+                        Console.WriteLine($" {TimeFromSeconds(progress)} / {TimeFromSeconds(current.Length)}");
+                        EmptyLine();
+                        LongLine();
+                        Console.WriteLine("wpisz komende: ");
+
+                        if (playing && progress < current.Length) progress++;
+                        if(progress == current.Length)
+                        {
+                            progress = 0;
+                            PlayNextSong();
+                        }
+
+                        await Task.Delay(1000);
+                    }
+
+                    
+                }
+
+
+            }
+
+            clock = Clock();
+        }
+
+        static void SetEmptySong()
+        {
+            Song empty = new Song("Not playing", "Not playing", -1);
+            current = empty;
+        }
+
+        static void SetSong(Song song)
+        {
+
+            Console.Clear();
+
+            output?.Stop();
+            output?.Dispose();
+            output = null;
+
+            file?.Dispose();
+            file = null;
+
+            current.Name = song.Name;
+            current.Author = song.Author;
+
+            string newPath = PATH + song.Name;
+
+            if (File.Exists(newPath + ".mp3")) file = new AudioFileReader(newPath + ".mp3");
+            if (File.Exists(newPath + ".wav")) file = new AudioFileReader(newPath + ".wav");
+            if (File.Exists(newPath + ".m4a")) file = new AudioFileReader(newPath + ".m4a");
+            
+
+            current.Length = file.TotalTime.Seconds + file.TotalTime.Minutes * 60;
+
+            output = new WasapiPlayerBuilder().Build();
+            output.Init(file);
+            output.Play();
+
+            playing = true;
+            progress = 0;
+        }
+
+        static void SetSong(int n)
+        {
+            SetSong(songs[n]);
+        }
+
+        static void HandleCommands(string command)
+        {
+            Console.Clear();
+
+            switch (command)
+            {
+                case "play":
+                    CommandManager.Play();
+                    output?.Play();
+                    playing = true;
+                    break;
+
+                case "pause":
+                    CommandManager.Pause();
+                    output?.Pause();
+                    playing = false;
+                    break;
+
+                case "next":
+                    PlayNextSong();
+                    Console.WriteLine("Playing next song");
+                    break;
+
+                case "list":
+                    ListSongs();
+                    break;
+
+            }
+
+        }
+
+        static void LoadFromFolder()
+        {
+            string[] files = Directory.GetFiles(PATH);
+            foreach (string file in files)
+            {
+                string name = Path.GetFileNameWithoutExtension(file);
+
+                if (songs.Any(s => s.Name == name)) continue;
+
+                AddSong("Unknown", name, 200);
+            }
+        }
+
+        static void Main(string[] args)
+        {
+            Console.Title = "Spotifaj";
+
+            SetupSongs();
+            SetEmptySong();
+            LoadFromFolder();
+
+            PlayNextSong();
+
+            Display();
+
+            while (true)
+            {
+                if (shouldDisplay)
+                {
+                    Console.SetCursorPosition(0, 10);
+
+                    string choice = Console.ReadLine();
+
+                    HandleCommands(choice);
+                }
+
+                if (!shouldDisplay) {
+
+                    Console.SetCursorPosition(0, songs.Count + 1);
+
+                    string choice = Console.ReadLine();
+
+                    if(int.TryParse(choice, out int number))
+                    {
+                        if(number >= songs.Count || number < 0)
+                        {
+                            Console.WriteLine("Zly song id");
+                        }
+                        else
+                        {
+                            SetSong(number);
+                            Console.Clear();
+                            shouldDisplay = true;
+                        }
+                        
+                    }
+                    else
+                    {
+                        Console.WriteLine("Zly song id");
+                    }
+                }       
+            }
+        }
+    }
+}
