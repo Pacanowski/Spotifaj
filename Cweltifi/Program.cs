@@ -9,13 +9,16 @@ namespace Cweltifi
     {
         public string Author;
         public string Name;
+        public string FilePath;
+
         public int Length;
 
-        public Song(string author, string name, int length)
+        public Song(string author, string name, int Length, string filePath)
         {
             Author = author;
             Name = name;
-            Length = length;
+            Length = Length;
+            FilePath = filePath;
         }
     }
 
@@ -92,23 +95,23 @@ namespace Cweltifi
             
         }
 
-        static void AddSong(string author, string name, int length)
+        static void AddSong(string author, string name, int length, string filePath)
         {
-            Song newsong = new Song(author, name, length);
+            Song newsong = new Song(author, name, length, filePath);
             songs.Add(newsong);
         }
 
 
         static void SetupSongs()
         {
-            AddSong("czitos", "massivecock", 200);
-            AddSong("czitos", "taki dzien", 200);
-            AddSong("czitos", "nieskonczonosc", 200);
-            AddSong("czitos", "kicia", 200);
-            AddSong("czitos", "gotka", 200);
-            AddSong("czitos", "nikt nie zabierze nam tej nocy", 200);
-            AddSong("bufi", "japonskie fury", 100);
-            AddSong("Lil Peep, Lil Tracy", "Castles", 100);
+            //AddSong("czitos", "Cheatz massivecock", 200);
+            //AddSong("czitos", "Cheatz taki dzien", 200);
+            //AddSong("czitos", "nieskonczonosc", 200);
+            //AddSong("czitos", "kicia", 200);
+            //AddSong("czitos", "gotka", 200);
+            //AddSong("czitos", "nikt nie zabierze nam tej nocy", 200);
+            //AddSong("bufi", "japonskie fury", 100);
+            //AddSong("Lil Peep, Lil Tracy", "Lil Peep Castles", 100);
             //AddSong("Myslovitz", "Dlugosc dzwieku samotnosci", 150);
         }
 
@@ -127,7 +130,9 @@ namespace Cweltifi
         {
             static async Task Clock()
             {
-                
+
+                Console.Clear();
+
                 while (true)
                 {
                     if (shouldDisplay)
@@ -136,8 +141,8 @@ namespace Cweltifi
 
                         Console.WriteLine("==== Spotifaj ====");
                         EmptyLine();
-                        Console.WriteLine($" Name : {current.Name}");
-                        Console.WriteLine($" By {current.Author}");
+                        Console.WriteLine($"  | {current.Name}");
+                        Console.WriteLine($"  | {current.Author}");
                         EmptyLine();
                         Console.WriteLine($" {TimeFromSeconds(progress)} / {TimeFromSeconds(current.Length)}");
                         EmptyLine();
@@ -163,7 +168,7 @@ namespace Cweltifi
 
         static void SetEmptySong()
         {
-            Song empty = new Song("Not playing", "Not playing", -1);
+            Song empty = new Song("Not playing", "Not playing", 0, "");
             current = empty;
         }
 
@@ -182,13 +187,10 @@ namespace Cweltifi
             current.Name = song.Name;
             current.Author = song.Author;
 
-            string newPath = PATH + song.Name;
+            string newPath = song.FilePath;
 
-            if (File.Exists(newPath + ".mp3")) file = new AudioFileReader(newPath + ".mp3");
-            if (File.Exists(newPath + ".wav")) file = new AudioFileReader(newPath + ".wav");
-            if (File.Exists(newPath + ".m4a")) file = new AudioFileReader(newPath + ".m4a");
+            file = new AudioFileReader(newPath);
             
-
             current.Length = file.TotalTime.Seconds + file.TotalTime.Minutes * 60;
 
             output = new WasapiPlayerBuilder().Build();
@@ -248,8 +250,18 @@ namespace Cweltifi
                 string name = Path.GetFileNameWithoutExtension(file);
 
                 if (songs.Any(s => s.Name == name)) continue;
+                if (name.Contains('-'))
+                {
+                    int miejsce = name.IndexOf('-');
+                    string autor = name.Substring(0, miejsce).Trim();
+                    name = name.Substring(miejsce + 1).Trim();
 
-                AddSong("Unknown", name, 200);
+                    AddSong(autor, name, 0, file);
+                }
+                else
+                {
+                    AddSong("Unknown", name, 0, file);
+                }
             }
         }
 
