@@ -5,20 +5,6 @@ using System.Numerics;
 using System.Security.Cryptography;
 namespace Cweltifi
 {
-    static class CommandManager
-    {
-        public static void Play()
-        {
-            Console.WriteLine("playing");
-        }
-
-        public static void Pause()
-        {
-            Console.WriteLine("pausing");
-        }
-
-    }
-
     public class Song
     {
         public string Author;
@@ -90,14 +76,14 @@ namespace Cweltifi
 
         static void SetupSongs()
         {
-            AddSong("czitos", "massivecock", 200);
-            AddSong("czitos", "taki dzien", 200);
-            AddSong("czitos", "nieskonczonosc", 200);
-            AddSong("czitos", "kicia", 200);
-            AddSong("czitos", "gotka", 200);
-            AddSong("czitos", "nikt nie zabierze nam tej nocy", 200);
-            AddSong("bufi", "japonskie fury", 100);
-            AddSong("Lil Peep, Lil Tracy", "Castles", 100);
+            //AddSong("czitos", "massivecock", 200);
+            //AddSong("czitos", "taki dzien", 200);
+            //AddSong("czitos", "nieskonczonosc", 200);
+            //AddSong("czitos", "kicia", 200);
+            //AddSong("czitos", "gotka", 200);
+            //AddSong("czitos", "nikt nie zabierze nam tej nocy", 200);
+            //AddSong("bufi", "japonskie fury", 100);
+            //AddSong("Lil Peep, Lil Tracy", "Castles", 100);
             //AddSong("Myslovitz", "Dlugosc dzwieku samotnosci", 150);
         }
 
@@ -202,13 +188,11 @@ namespace Cweltifi
             switch (command)
             {
                 case "play":
-                    CommandManager.Play();
                     output?.Play();
                     playing = true;
                     break;
 
                 case "pause":
-                    CommandManager.Pause();
                     output?.Pause();
                     playing = false;
                     break;
@@ -223,7 +207,6 @@ namespace Cweltifi
                     break;
 
             }
-
         }
 
         static void LoadFromFolder()
