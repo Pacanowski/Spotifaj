@@ -24,7 +24,6 @@ namespace Cweltifi
 
     internal class Program
     {
-
         static Song current;
         static int progress = 0;
 
@@ -54,7 +53,6 @@ namespace Cweltifi
         }
         static void ListSongs()
         {
-
             shouldDisplay = false;
             int number = 0;
             foreach (Song song in songs)
@@ -62,8 +60,6 @@ namespace Cweltifi
                 Console.WriteLine($"{number}) {song.Name} - {song.Author}");
                 number++;
             }
-
-            
         }
 
         static int getRandomSong(int currentID)
@@ -81,10 +77,10 @@ namespace Cweltifi
             if (loop)
             {
                 SetSong(songs[order]);
-
             }
             else if (shuffle)
             {
+                order++;
                 SetSong(songs[getRandomSong(order)]);
             }
             else
@@ -92,7 +88,6 @@ namespace Cweltifi
                 order++;
                 SetSong(songs[order % songs.Count]);
             }
-            
         }
 
         static void AddSong(string author, string name, int length, string filePath)
@@ -100,21 +95,6 @@ namespace Cweltifi
             Song newsong = new Song(author, name, length, filePath);
             songs.Add(newsong);
         }
-
-
-        static void SetupSongs()
-        {
-            //AddSong("czitos", "Cheatz massivecock", 200);
-            //AddSong("czitos", "Cheatz taki dzien", 200);
-            //AddSong("czitos", "nieskonczonosc", 200);
-            //AddSong("czitos", "kicia", 200);
-            //AddSong("czitos", "gotka", 200);
-            //AddSong("czitos", "nikt nie zabierze nam tej nocy", 200);
-            //AddSong("bufi", "japonskie fury", 100);
-            //AddSong("Lil Peep, Lil Tracy", "Lil Peep Castles", 100);
-            //AddSong("Myslovitz", "Dlugosc dzwieku samotnosci", 150);
-        }
-
 
         static void EmptyLine()
         {
@@ -204,6 +184,7 @@ namespace Cweltifi
         static void SetSong(int n)
         {
             SetSong(songs[n]);
+            order = n;
         }
 
         static void HandleCommands(string command)
@@ -238,6 +219,9 @@ namespace Cweltifi
                 case "shuffle":
                     shuffle = !shuffle;
                     break;
+                case "reset":
+                    SetSong(songs[order]);
+                    break;
 
             }
         }
@@ -248,6 +232,12 @@ namespace Cweltifi
             foreach (string file in files)
             {
                 string name = Path.GetFileNameWithoutExtension(file);
+
+                if(name.Contains("(Official Audio)"))
+                {
+                    int miejsce = name.IndexOf("(Official Audio)");
+                    name = name.Substring(0, miejsce).Trim();
+                }
 
                 if (songs.Any(s => s.Name == name)) continue;
                 if (name.Contains('-'))
@@ -268,10 +258,16 @@ namespace Cweltifi
         static void Main(string[] args)
         {
             Console.Title = "Spotifaj";
-
-            SetupSongs();
             SetEmptySong();
             LoadFromFolder();
+
+            if(songs.Count == 0)
+                            {
+                Console.WriteLine("Nie znaleziono zadnych piosenek w folderze: " + PATH);
+                Console.WriteLine("Dodaj piosenki do tego folderu i uruchom program ponownie");
+                Console.ReadKey();
+                return;
+            }
 
             PlayNextSong();
 
