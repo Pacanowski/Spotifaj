@@ -32,6 +32,8 @@ namespace Cweltifi
         static Task clock;
 
         static List<Song> songs = new List<Song>();
+        static List<Song> validSongs = new List<Song>();
+        static List<string> authors = new List<string>();
 
         static int order = 0;
 
@@ -54,7 +56,7 @@ namespace Cweltifi
             string sekundy = remainingSeconds.ToString("D2");
             return $"{minutes}:"+sekundy;
         }
-        static void ListSongs(int st)
+        static void ListSongs(int st, string? author = null)
         {
             int maxPages = (int)Math.Ceiling((double)songs.Count / maxSongsPerPage);
             if (st >= maxPages) {
@@ -65,25 +67,57 @@ namespace Cweltifi
             Console.Clear();
             shouldDisplay = false;
             int number = 0;
-
             List<Song> songsToDisplay = new List<Song>();
-            int n = songs.Count;
+            validSongs = songs;
+
+
+            if (author != null)
+            {
+                List<Song> songsByAuthor = new List<Song>();
+
+                foreach (Song song in songs)
+                {
+                    if (song.Author.ToLower() == author.ToLower())
+                    {
+                        songsByAuthor.Add(song);
+                    }
+                }
+
+                validSongs = songsByAuthor;
+            }
+
 
             
+            
+            int n = songs.Count;
+            bool multiplePages = validSongs.Count > maxSongsPerPage;
 
-            for (int i = 0; i < maxSongsPerPage; i++)
+
+
+            if (multiplePages)
             {
-                int index = st * maxSongsPerPage + i;
-                if (index >= n) break;
-                songsToDisplay.Add(songs[index]);
+                for (int i = 0; i < maxSongsPerPage; i++)
+                {
+                    int index = st * maxSongsPerPage + i;
+                    if (index >= n) break;
+                    songsToDisplay.Add(validSongs[index]);
+                }
             }
+            else
+            {
+                for (int i = 0; i < validSongs.Count; i++)
+                {
+                    songsToDisplay.Add(validSongs[i]);
+                }
+            }
+            
 
             foreach (Song song in songsToDisplay)
             {
                 Console.WriteLine($"{number}) {song.Name} - {song.Author}");
                 number++;
             }
-            Console.WriteLine($"Strona {st + 1}/{maxPages}");
+            if(multiplePages) Console.WriteLine($"Strona {st + 1}/{maxPages}");
 
             Console.SetCursorPosition(0, songsToDisplay.Count + 1);
 
@@ -97,6 +131,48 @@ namespace Cweltifi
             int rand = random.Next(songs.Count);
             if(rand == n) return getRandomSong(currentID);
             return rand;
+        }
+
+        static bool PlaySongByTitle(string title)
+        {
+
+            if(title.Length < 2) return false;
+
+            int id = 0;
+            title = title.ToLower();
+            foreach (Song song in songs) { 
+                string name = song.Name.ToLower();
+                
+
+                if (name == title)
+                {
+                    SetSong(song);
+                    order = id;
+                    return true;
+                }
+                else 
+
+                if (name.Contains(title))
+                {
+                    SetSong(song);
+                    order = id;
+                    return true;
+                } else
+
+                if (title.Length > 3)
+                { 
+                     string shortTitle = title.Substring(0, 3);
+                        if(name.StartsWith(shortTitle))
+                        {
+                            SetSong(song);
+                            order = id;
+                            return true;
+                        }
+
+                }else 
+                id++;
+            }
+            return false;
         }
 
         static void PlayNextSong()
@@ -211,14 +287,17 @@ namespace Cweltifi
 
         static void SetSong(int n)
         {
-            if(n > songs.Count || n < 0) return;
-            SetSong(songs[n]);
+            if (n > validSongs.Count || n < 0) return;
+            SetSong(validSongs[n]);
             order = n;
         }
+        
 
         static void HandleCommands(string command)
         {
             Console.Clear();
+
+            if (PlaySongByTitle(command)) return;
 
             switch (command)
             {
@@ -280,11 +359,15 @@ namespace Cweltifi
                     name = name.Substring(miejsce + 1).Trim();
 
                     AddSong(autor, name, 0, file);
-                }
+                    string aut = autor.ToLower();
+                    if (!authors.Contains(aut)) authors.Add(aut);
+                 }
                 else
                 {
                     AddSong("Unknown", name, 0, file);
                 }
+
+                
             }
         }
 
@@ -343,6 +426,18 @@ namespace Cweltifi
                             ListSongs(currentStrona);
                         }
                        
+                    } else
+
+                    if(authors.Contains(choice.ToLower()))
+                    {
+                        ListSongs(currentStrona,choice.ToLower());
+                    } else
+                    
+
+                    if(PlaySongByTitle(choice))
+                    {
+                        Console.Clear();
+                        shouldDisplay = true;
                     } else
 
 
