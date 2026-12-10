@@ -13,11 +13,11 @@ namespace Cweltifi
 
         public int Length;
 
-        public Song(string author, string name, int Length, string filePath)
+        public Song(string author, string name, int length, string filePath)
         {
             Author = author;
             Name = name;
-            Length = Length;
+            Length = length;
             FilePath = filePath;
         }
     }
@@ -44,6 +44,9 @@ namespace Cweltifi
 
         static bool loop = false;
         static bool shuffle = false;
+
+        static int currentStrona = 0;
+        static int maxSongsPerPage = 25;
         static string TimeFromSeconds(int seconds)
         {
             int minutes = seconds / 60;
@@ -51,15 +54,40 @@ namespace Cweltifi
             string sekundy = remainingSeconds.ToString("D2");
             return $"{minutes}:"+sekundy;
         }
-        static void ListSongs()
+        static void ListSongs(int st)
         {
+            int maxPages = (int)Math.Ceiling((double)songs.Count / maxSongsPerPage);
+            if (st >= maxPages) {
+                currentStrona--;
+                return;
+            }
+           
+            Console.Clear();
             shouldDisplay = false;
             int number = 0;
-            foreach (Song song in songs)
+
+            List<Song> songsToDisplay = new List<Song>();
+            int n = songs.Count;
+
+            
+
+            for (int i = 0; i < maxSongsPerPage; i++)
+            {
+                int index = st * maxSongsPerPage + i;
+                if (index >= n) break;
+                songsToDisplay.Add(songs[index]);
+            }
+
+            foreach (Song song in songsToDisplay)
             {
                 Console.WriteLine($"{number}) {song.Name} - {song.Author}");
                 number++;
             }
+            Console.WriteLine($"Strona {st + 1}/{maxPages}");
+
+            Console.SetCursorPosition(0, songsToDisplay.Count + 1);
+
+            songsToDisplay.Clear();
         }
 
         static int getRandomSong(int currentID)
@@ -209,7 +237,8 @@ namespace Cweltifi
                     break;
 
                 case "list":
-                    ListSongs();
+                    currentStrona = 0;
+                    ListSongs(currentStrona);
                     break;
 
                 case "loop":
@@ -286,11 +315,34 @@ namespace Cweltifi
 
                 if (!shouldDisplay) {
 
-                    Console.SetCursorPosition(0, songs.Count + 1);
+                    
 
                     string choice = Console.ReadLine();
 
-                    if(int.TryParse(choice, out int number))
+                    if(choice == "back")
+                    {
+                        Console.Clear();
+                        shouldDisplay = true;
+                    } else
+
+                    if(choice == "next")
+                    {
+                        currentStrona++;
+                        ListSongs(currentStrona);
+                    } else
+
+                    if (choice == "last")
+                    {
+                        if(currentStrona > 0)
+                        {
+                            currentStrona--;
+                            ListSongs(currentStrona);
+                        }
+                       
+                    } else
+
+
+                    if (int.TryParse(choice, out int number))
                     {
                         if(number >= songs.Count || number < 0)
                         {
@@ -298,7 +350,7 @@ namespace Cweltifi
                         }
                         else
                         {
-                            SetSong(number);
+                            SetSong(number + currentStrona * maxSongsPerPage);
                             Console.Clear();
                             shouldDisplay = true;
                         }
@@ -308,6 +360,8 @@ namespace Cweltifi
                     {
                         Console.WriteLine("Zly song id");
                     }
+
+                    
                 }       
             }
         }
