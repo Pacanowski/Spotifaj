@@ -211,6 +211,7 @@ namespace Cweltifi
 
         static void SetSong(int n)
         {
+            if(n > songs.Count || n < 0) return;
             SetSong(songs[n]);
             order = n;
         }
@@ -301,7 +302,7 @@ namespace Cweltifi
                 return;
             }
 
-            PlayNextSong();
+            SetSong(songs[0]);
 
             Display();
 
