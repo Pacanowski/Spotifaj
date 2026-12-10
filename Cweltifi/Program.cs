@@ -258,8 +258,11 @@ namespace Cweltifi
         static void LoadFromFolder()
         {
             string[] files = Directory.GetFiles(PATH);
+            List<string> rozszerzenia = new List<string> { ".mp3", ".wav", ".m4a"};
             foreach (string file in files)
             {
+                string extension = Path.GetExtension(file);
+                if(!rozszerzenia.Contains(extension)) continue;
                 string name = Path.GetFileNameWithoutExtension(file);
 
                 if(name.Contains("(Official Audio)"))
