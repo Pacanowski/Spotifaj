@@ -133,6 +133,18 @@ namespace Cweltifi
             return rand;
         }
 
+        static int FindOrder()
+        {
+            string n = current.FilePath;
+
+            for (int i = 0; i < songs.Count; i++)
+            {
+                if (songs[i].FilePath == current.FilePath) return i;
+
+            }
+            return 0;
+        }
+
         static bool PlaySongByTitle(string title)
         {
 
@@ -165,7 +177,7 @@ namespace Cweltifi
                         if(name.StartsWith(shortTitle))
                         {
                             SetSong(song);
-                            order = id;
+                                order = id;
                             return true;
                         }
 
@@ -270,6 +282,7 @@ namespace Cweltifi
 
             current.Name = song.Name;
             current.Author = song.Author;
+            current.FilePath = song.FilePath;
 
             string newPath = song.FilePath;
 
@@ -283,13 +296,14 @@ namespace Cweltifi
 
             playing = true;
             progress = 0;
+
+            order = FindOrder();
         }
 
         static void SetSong(int n)
         {
             if (n > validSongs.Count || n < 0) return;
             SetSong(validSongs[n]);
-            order = n;
         }
         
 
