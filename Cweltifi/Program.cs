@@ -351,23 +351,35 @@ namespace Cweltifi
                     name = name.Substring(0, miejsce).Trim();
                 }
 
-                if (songs.Any(s => s.Name == name)) continue;
-                if (name.Contains('-'))
+                if (name.Contains("(Official Video)"))
                 {
-                    int miejsce = name.IndexOf('-');
-                    string autor = name.Substring(0, miejsce).Trim();
-                    name = name.Substring(miejsce + 1).Trim();
-
-                    AddSong(autor, name, 0, file);
-                    string aut = autor.ToLower();
-                    if (!authors.Contains(aut)) authors.Add(aut);
-                 }
-                else
-                {
-                    AddSong("Unknown", name, 0, file);
+                    int miejsce = name.IndexOf("(Official Video)");
+                    name = name.Substring(0, miejsce).Trim();
                 }
 
-                
+                if (songs.Any(s => s.Name == name)) continue;
+                List<char> seperators = new List<char> { '-', '–', '-' };
+                int tries = 0;
+                foreach (char sep in seperators)
+                {
+                    tries++;
+                    if (name.Contains(sep))
+                    {
+                        int miejsce = name.IndexOf(sep);
+                        string autor = name.Substring(0, miejsce).Trim();
+                        name = name.Substring(miejsce + 1).Trim();
+                        AddSong(autor, name, 0, file);
+                        string aut = autor.ToLower();
+                        if (!authors.Contains(aut)) authors.Add(aut);
+                        break;
+                    }
+                    else
+                    {
+                        continue;
+                    }
+                    
+                }
+                if(tries == seperators.Count) AddSong("Unknown", name, 0, file);
             }
         }
 
@@ -459,8 +471,6 @@ namespace Cweltifi
                     {
                         Console.WriteLine("Zly song id");
                     }
-
-                    
                 }       
             }
         }
