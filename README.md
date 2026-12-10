@@ -10,3 +10,8 @@ next
 list
 loop
 shuffle
+reset
+
+W List (do zmieniania stron):
+next
+last
