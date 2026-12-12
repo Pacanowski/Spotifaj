@@ -1,5 +1,6 @@
 ﻿
 
+using NAudio.Dsp;
 using NAudio.Wave;
 using System.Numerics;
 using System.Security.Cryptography;
@@ -35,6 +36,8 @@ namespace Cweltifi
         static List<Song> validSongs = new List<Song>();
         static List<string> authors = new List<string>();
 
+        static List<int> queue = new List<int>();
+
         static int order = 0;
 
         static bool shouldDisplay = true;
@@ -43,12 +46,15 @@ namespace Cweltifi
         static WasapiPlayer output = new WasapiPlayerBuilder().Build();
 
         static string PATH = Environment.GetFolderPath(Environment.SpecialFolder.MyMusic) + "\\Spotifaj\\songs\\";
+        static string PLAYLIST_PATH = Environment.GetFolderPath(Environment.SpecialFolder.MyMusic) + "\\Spotifaj\\playlists\\";
 
         static bool loop = false;
         static bool shuffle = false;
 
         static int currentStrona = 0;
         static int maxSongsPerPage = 25;
+
+        static bool playlist = false;
         static string TimeFromSeconds(int seconds)
         {
             int minutes = seconds / 60;
@@ -58,7 +64,9 @@ namespace Cweltifi
         }
         static void ListSongs(int st, string? author = null)
         {
-            int maxPages = (int)Math.Ceiling((double)songs.Count / maxSongsPerPage);
+            int maxPages = 0;
+            maxPages = (int)Math.Ceiling((double)queue.Count / maxSongsPerPage);
+
             if (st >= maxPages) {
                 currentStrona--;
                 return;
@@ -68,10 +76,15 @@ namespace Cweltifi
             shouldDisplay = false;
             int number = 0;
             List<Song> songsToDisplay = new List<Song>();
-            validSongs = songs;
+            validSongs.Clear();
+
+            foreach (int i in queue)
+            {
+                validSongs.Add(songs[i]);
+            }
 
 
-            if (author != null)
+            if (author != null && !playlist)
             {
                 List<Song> songsByAuthor = new List<Song>();
 
@@ -99,7 +112,7 @@ namespace Cweltifi
                 for (int i = 0; i < maxSongsPerPage; i++)
                 {
                     int index = st * maxSongsPerPage + i;
-                    if (index >= n) break;
+                    if (index >= validSongs.Count) break;
                     songsToDisplay.Add(validSongs[index]);
                 }
             }
@@ -137,9 +150,9 @@ namespace Cweltifi
         {
             string n = current.FilePath;
 
-            for (int i = 0; i < songs.Count; i++)
+            for (int i = 0; i < queue.Count; i++)
             {
-                if (songs[i].FilePath == current.FilePath) return i;
+                if (songs[queue[i]].FilePath == current.FilePath) return i;
 
             }
             return 0;
@@ -192,7 +205,7 @@ namespace Cweltifi
 
             if (loop)
             {
-                SetSong(songs[order]);
+                SetSong(current);
             }
             else if (shuffle)
             {
@@ -201,8 +214,8 @@ namespace Cweltifi
             }
             else
             {
-                order++;
-                SetSong(songs[order % songs.Count]);
+                order = (order + 1) % queue.Count;
+                SetSong(songs[queue[order]]);
             }
         }
 
@@ -224,15 +237,16 @@ namespace Cweltifi
 
         static void Display()
         {
+            Console.Clear();
+
             static async Task Clock()
             {
-
-                Console.Clear();
 
                 while (true)
                 {
                     if (shouldDisplay)
                     {
+
                         Console.SetCursorPosition(0, 0);
 
                         Console.WriteLine("==== Spotifaj ====");
@@ -296,8 +310,6 @@ namespace Cweltifi
 
             playing = true;
             progress = 0;
-
-            order = FindOrder();
         }
 
         static void SetSong(int n)
@@ -313,12 +325,22 @@ namespace Cweltifi
 
             if (PlaySongByTitle(command)) return;
 
+            if (command.StartsWith("load") && command.Length > 5)
+            {
+                string playlistName = command.Substring(5).Trim();
+                LoadPlaylist(playlistName);
+            }
+
             switch (command)
             {
                 case "play":
                     output?.Play();
                     playing = true;
                     break;
+
+                case "unload":
+                   ResetQueue();
+                   break;
 
                 case "pause":
                     output?.Pause();
@@ -397,11 +419,245 @@ namespace Cweltifi
             }
         }
 
+        static void ResetQueue()
+        {
+            playlist = false;
+            order = 0;
+            queue.Clear();
+            int id = 0;
+            foreach(Song song in songs)
+            {
+                queue.Add(id);
+                id++;
+            }
+            SetSong(songs[queue[order]]);
+        }
+
+        static void LoadPlaylist(string name)
+        {
+            
+            string sciezka = PLAYLIST_PATH + name + ".txt";
+            if (!File.Exists(sciezka)) return;
+            string extension = Path.GetExtension(sciezka);
+            if (!extension.Equals(".txt")) return;
+
+            order = 0;
+            queue.Clear();
+
+            List<string> sQueue = new List<string>();
+
+            sQueue = File.ReadAllLines(sciezka).ToList();
+
+            foreach(string s in sQueue)
+            {
+                if (int.TryParse(s, out int number))
+                {
+                    if(number >= songs.Count || number < 0) continue;
+                    queue.Add(number);
+                }
+            }
+            playlist = true;
+            SetSong(songs[queue[order]]);
+
+        }
+
+        static void RemoveFromPlaylist(string name, int songId)
+        {
+            string sciezka = PLAYLIST_PATH + name + ".txt";
+            if (!File.Exists(sciezka)) return;
+            string extension = Path.GetExtension(sciezka);
+            if (!extension.Equals(".txt")) return;
+
+            List<string> lines = new List<string>();
+            lines = File.ReadAllLines(sciezka).ToList();
+
+            List<string> nowa = new List<string>();
+
+            foreach(string line in lines)
+            {
+                if (int.TryParse(line, out int number))
+                {
+                    if(number != songId) nowa.Add(line);
+                }
+            }
+
+            File.WriteAllLines(sciezka, nowa);
+        }
+
+        static void RemoveLastSong(string name)
+        {
+            string sciezka = Path.Combine(PLAYLIST_PATH, name + ".txt");
+            if (!File.Exists(sciezka)) return;
+
+            string extension = Path.GetExtension(sciezka);
+            if (!extension.Equals(".txt", StringComparison.OrdinalIgnoreCase)) return;
+
+            List<string> lines = File.ReadAllLines(sciezka).ToList();
+            if (lines.Count == 0) return;
+
+            lines.RemoveAt(lines.Count - 1);
+            File.WriteAllLines(sciezka, lines);
+        }
+
+        static void AddSongToPlaylist(string name, int songID)
+        {
+            string sciezka = Path.Combine(PLAYLIST_PATH, name + ".txt");
+            if (!File.Exists(sciezka))
+            {
+                Directory.CreateDirectory(PLAYLIST_PATH);
+                File.WriteAllText(sciezka, " ");
+            }
+
+            string extension = Path.GetExtension(sciezka);
+            if (!extension.Equals(".txt", StringComparison.OrdinalIgnoreCase)) return;
+
+            List<string> lines = File.ReadAllLines(sciezka).ToList();
+            if (lines.Count == 0) return;
+
+            lines.Add(songID.ToString());
+            File.WriteAllLines(sciezka, lines);
+        }
+
+        static void RemovePlaylist(string name)
+        {
+
+            Console.WriteLine($"Czy na pewno chcesz usunac playlistę {name}? (Tak/Nie)");
+            string wybor = Console.ReadLine().Trim().ToLower();
+
+            if(wybor != "tak" && wybor != "t") return;
+
+
+            string sciezka = Path.Combine(PLAYLIST_PATH, name + ".txt");
+            if (!File.Exists(sciezka)) return;
+            string extension = Path.GetExtension(sciezka);
+            if (!extension.Equals(".txt")) return;
+            File.Delete(sciezka);
+        }
+
+        static void HandleListCommands(string choice)
+        {
+            if (choice.StartsWith("remove") && choice.Length > 7)
+            {
+                string nameAndSong = choice.Substring(7).Trim();
+                if (!nameAndSong.Contains(" ")) RemovePlaylist(nameAndSong);
+                if (!nameAndSong.Contains(" ")) return;
+                string name = nameAndSong.Split(' ')[0];
+                string song = nameAndSong.Split(' ')[1];
+
+                if (song == "last")
+                {
+                    RemoveLastSong(name);
+
+                }
+                else
+
+                    if (int.TryParse(song, out int numb))
+                    {
+                        RemoveFromPlaylist(name, numb);
+                    }
+                    else
+                    {
+                        return;
+                    }
+
+            }
+            else
+
+                if (choice.StartsWith("add") && choice.Length > 4)
+                {
+                    string nameAndSong = choice.Substring(4).Trim();
+                    if (!nameAndSong.Contains(" ")) return;
+
+                    string name = nameAndSong.Split(' ')[0];
+                    string song = nameAndSong.Split(' ')[1];
+
+                    if (int.TryParse(song, out int numb))
+                    {
+                        if(numb >= songs.Count || numb < 0)
+                        {
+                            Console.WriteLine("Zly song id");
+                            return;
+                        }
+                        numb = numb + currentStrona * maxSongsPerPage;
+                        AddSongToPlaylist(name, numb);
+                    }
+                    else
+                    {
+                        return;
+                    }
+
+                }
+                else
+
+                    if (choice == "back")
+                    {
+                        Console.Clear();
+                        shouldDisplay = true;
+                    }
+                    else
+
+                        if (choice == "next")
+                        {
+                            currentStrona++;
+                            ListSongs(currentStrona);
+                        }
+                        else
+
+                            if (choice == "last")
+                            {
+                                if (currentStrona > 0)
+                                {
+                                    currentStrona--;
+                                    ListSongs(currentStrona);
+                                }
+
+                            }
+                            else
+
+                                if (authors.Contains(choice.ToLower()))
+                                {
+                                    ListSongs(currentStrona, choice.ToLower());
+                                }
+                                else
+
+
+                                    if (PlaySongByTitle(choice))
+                                    {
+                                        Console.Clear();
+                                        shouldDisplay = true;
+                                    }
+                                    else
+
+
+                                        if (int.TryParse(choice, out int number))
+                                        {
+                                            if (number >= songs.Count || number < 0)
+                                            {
+                                                Console.WriteLine("Zly song id");
+                                            }
+                                            else
+                                            {
+                                                SetSong(number + currentStrona * maxSongsPerPage);
+                                                Console.Clear();
+                                                shouldDisplay = true;
+                                            }
+
+                                        }
+                                        else
+                                        {
+                                            Console.WriteLine("Zly song id");
+                                        }
+        }
+    
+
+
         static void Main(string[] args)
         {
             Console.Title = "Spotifaj";
             SetEmptySong();
             LoadFromFolder();
+            ResetQueue();
+            
 
             if(songs.Count == 0)
                             {
@@ -426,66 +682,15 @@ namespace Cweltifi
                     HandleCommands(choice);
                 }
 
-                if (!shouldDisplay) {
+                if (!shouldDisplay)
+                {
 
-                    
+
 
                     string choice = Console.ReadLine();
+                    HandleListCommands(choice);
 
-                    if(choice == "back")
-                    {
-                        Console.Clear();
-                        shouldDisplay = true;
-                    } else
-
-                    if(choice == "next")
-                    {
-                        currentStrona++;
-                        ListSongs(currentStrona);
-                    } else
-
-                    if (choice == "last")
-                    {
-                        if(currentStrona > 0)
-                        {
-                            currentStrona--;
-                            ListSongs(currentStrona);
-                        }
-                       
-                    } else
-
-                    if(authors.Contains(choice.ToLower()))
-                    {
-                        ListSongs(currentStrona,choice.ToLower());
-                    } else
-                    
-
-                    if(PlaySongByTitle(choice))
-                    {
-                        Console.Clear();
-                        shouldDisplay = true;
-                    } else
-
-
-                    if (int.TryParse(choice, out int number))
-                    {
-                        if(number >= songs.Count || number < 0)
-                        {
-                            Console.WriteLine("Zly song id");
-                        }
-                        else
-                        {
-                            SetSong(number + currentStrona * maxSongsPerPage);
-                            Console.Clear();
-                            shouldDisplay = true;
-                        }
-                        
-                    }
-                    else
-                    {
-                        Console.WriteLine("Zly song id");
-                    }
-                }       
+                }
             }
         }
     }
