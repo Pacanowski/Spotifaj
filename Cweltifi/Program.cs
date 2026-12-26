@@ -450,10 +450,19 @@ namespace Cweltifi
 
             foreach(string s in sQueue)
             {
-                if (int.TryParse(s, out int number))
+                int id = 0;
+                foreach(Song song in songs)
                 {
-                    if(number >= songs.Count || number < 0) continue;
-                    queue.Add(number);
+
+                    if(song.Name == s)
+                    {
+                        queue.Add(id);
+                    }
+                    else
+                    {
+                        id++;
+                    } 
+
                 }
             }
             playlist = true;
@@ -499,9 +508,9 @@ namespace Cweltifi
             File.WriteAllLines(sciezka, lines);
         }
 
-        static void AddSongToPlaylist(string name, int songID)
+        static void AddSongToPlaylist(string playlistName, string SongName)
         {
-            string sciezka = Path.Combine(PLAYLIST_PATH, name + ".txt");
+            string sciezka = Path.Combine(PLAYLIST_PATH, playlistName + ".txt");
             if (!File.Exists(sciezka))
             {
                 Directory.CreateDirectory(PLAYLIST_PATH);
@@ -514,7 +523,7 @@ namespace Cweltifi
             List<string> lines = File.ReadAllLines(sciezka).ToList();
             if (lines.Count == 0) return;
 
-            lines.Add(songID.ToString());
+            lines.Add(SongName);
             File.WriteAllLines(sciezka, lines);
         }
 
@@ -579,7 +588,8 @@ namespace Cweltifi
                             return;
                         }
                         numb = numb + currentStrona * maxSongsPerPage;
-                        AddSongToPlaylist(name, numb);
+                        string nazwa = songs[numb].Name;
+                        AddSongToPlaylist(name, nazwa);
                     }
                     else
                     {
